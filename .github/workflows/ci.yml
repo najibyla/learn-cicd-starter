@@ -45,3 +45,15 @@ jobs:
         # concernes, sinon test recoit plusieurs arguments et echoue sur une
         # erreur de syntaxe au lieu d'une erreur de formatage.
         run: test -z "$(go fmt ./...)"
+
+      # staticcheck n'est pas preinstalle sur le runner : il faut le
+      # compiler avant de pouvoir l'appeler. @latest suffit ici, mais en
+      # production on epinglerait une version pour que la CI ne change pas
+      # de comportement du jour au lendemain.
+      - name: Install staticcheck
+        run: go install honnef.co/go/tools/cmd/staticcheck@latest
+
+      # Contrairement a go fmt, staticcheck sort avec un code non nul quand
+      # il trouve quelque chose : aucun enrobage n'est necessaire.
+      - name: Lint
+        run: staticcheck ./...
