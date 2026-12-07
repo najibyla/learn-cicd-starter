@@ -21,6 +21,17 @@ jobs:
       - name: Run tests
         run: go test -cover ./...
 
+      # gosec ne fait pas partie de la chaine d'outils Go : comme
+      # staticcheck, il faut le compiler sur le runner avant l'appel.
+      - name: Install gosec
+        run: go install github.com/securego/gosec/v2/cmd/gosec@latest
+
+      # gosec sort avec un code non nul des qu'il signale quelque chose.
+      # Les trois problemes actuels du projet vont donc faire echouer ce
+      # job : c'est volontaire, la lecon veut qu'on le constate.
+      - name: Security scan
+        run: gosec ./...
+
   # Job distinct, et non une etape de plus dans "tests" : les deux
   # verifications ne dependent pas l'une de l'autre, GitHub les lance donc
   # en parallele. Le prix a payer est la duplication des deux premieres
