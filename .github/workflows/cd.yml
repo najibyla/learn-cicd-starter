@@ -1,0 +1,29 @@
+name: cd
+
+# Declencheur oppose a celui de ci.yml : la CI s'execute sur les demandes
+# de fusion, la CD une fois le code arrive sur main. Fusionner une pull
+# request produit un push sur main, les deux s'enchainent donc
+# naturellement.
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.1"
+
+      # Le script compile un binaire statique pour linux/amd64, la cible
+      # de l'image Docker. Il est deja marque executable dans git (100755),
+      # aucun chmod n'est donc necessaire sur le runner.
+      - name: Build production binary
+        run: ./scripts/buildprod.sh
