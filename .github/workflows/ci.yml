@@ -20,3 +20,28 @@ jobs:
 
       - name: Run tests
         run: go test -cover ./...
+
+  # Job distinct, et non une etape de plus dans "tests" : les deux
+  # verifications ne dependent pas l'une de l'autre, GitHub les lance donc
+  # en parallele. Le prix a payer est la duplication des deux premieres
+  # etapes, les jobs ne partageant ni espace de travail ni outillage.
+  style:
+    name: Style
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.1"
+
+      - name: Check formatting
+        # go fmt sort toujours avec le code 0 : il faut donc tester sa
+        # SORTIE, qui liste les fichiers reformates. Les guillemets autour
+        # de la substitution sont indispensables des que deux fichiers sont
+        # concernes, sinon test recoit plusieurs arguments et echoue sur une
+        # erreur de syntaxe au lieu d'une erreur de formatage.
+        run: test -z "$(go fmt ./...)"
