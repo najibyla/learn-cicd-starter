@@ -21,6 +21,13 @@ jobs:
     name: Deploy
     runs-on: ubuntu-latest
 
+    # Expose le secret a TOUTES les etapes du job. migrateup.sh lit
+    # $DATABASE_URL depuis l'environnement, exactement comme en local ou
+    # il la trouve dans .env. Contrairement a GCP, Turso n'offre pas de
+    # federation d'identite : il faut donc un vrai secret stocke.
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
     steps:
       - name: Check out code
         uses: actions/checkout@v6
@@ -29,6 +36,11 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version: "1.27.1"
+
+      # goose ne fait pas partie de la chaine d'outils Go : il faut le
+      # compiler sur le runner avant de pouvoir lancer les migrations.
+      - name: Install goose
+        run: go install github.com/pressly/goose/v3/cmd/goose@latest
 
       # Le script compile un binaire statique pour linux/amd64, la cible
       # de l'image Docker. Il est deja marque executable dans git (100755),
@@ -55,6 +67,12 @@ jobs:
       # (le binaire tout juste produit) et la pousse dans Artifact Registry.
       - name: Build and push the Docker image
         run: gcloud builds submit --tag us-central1-docker.pkg.dev/the-axiom-517014-n1/notely-ar-repo/notely:latest .
+
+      # Place entre la construction et le deploiement, deliberement :
+      #   - si l'image ne se construit pas, la base n'est pas touchee ;
+      #   - le schema est a jour AVANT que le nouveau code ne tourne.
+      - name: Run database migrations
+        run: ./scripts/migrateup.sh
 
       # Met a jour le service Cloud Run avec l'image tout juste poussee.
       # --allow-unauthenticated doit etre repete a chaque deploiement :
