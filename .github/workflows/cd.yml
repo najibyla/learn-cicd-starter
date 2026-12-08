@@ -1,3 +1,27 @@
+# =====================================================================
+# AVERTISSEMENT — ce workflow ne peut plus s'executer.
+#
+# Les ressources Google Cloud auxquelles il fait reference ont ete
+# supprimees le 8 decembre 2026, a la fin du cours Boot.dev :
+#   - projet            the-axiom-517014-n1
+#   - pool d'identite   github / my-repo
+#   - compte de service cloud-run-deployer@...
+#   - depot d'images    notely-ar-repo
+#   - service Cloud Run notely
+# La base Turso notely-db et le secret GitHub DATABASE_URL ont eux aussi
+# ete supprimes.
+#
+# Une fusion vers main declenchera donc ce workflow, qui echouera a
+# l'etape "Authenticate to Google Cloud". Le message d'erreur ne dira
+# PAS que le projet a disparu : il parlera d'un fournisseur d'identite
+# introuvable ou d'un defaut de permission.
+#
+# Le fichier est conserve tel quel comme reference : il documente un
+# pipeline complet et fonctionnel. Pour le reactiver, il faut recreer
+# les ressources (voir /root/bootdotdev/CI-CD/) et remplacer les
+# identifiants ci-dessous.
+# =====================================================================
+
 name: cd
 
 # Declencheur oppose a celui de ci.yml : la CI s'execute sur les demandes
