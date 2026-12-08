@@ -8,6 +8,14 @@ on:
   push:
     branches: [main]
 
+# Indispensable pour la federation d'identite : sans "id-token: write",
+# GitHub ne fabrique pas le jeton OIDC que GCP doit verifier, et l'etape
+# d'authentification echoue. "contents: read" redevient necessaire des
+# qu'on declare ce bloc, car il remplace les permissions par defaut.
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   deploy:
     name: Deploy
@@ -27,3 +35,23 @@ jobs:
       # aucun chmod n'est donc necessaire sur le runner.
       - name: Build production binary
         run: ./scripts/buildprod.sh
+
+      # Echange le jeton OIDC de GitHub contre des identifiants ephemeres
+      # du compte de service. Aucune cle n'est stockee : GCP verifie la
+      # signature du jeton aupres de GitHub, puis controle que le depot
+      # correspond a la condition declaree sur le fournisseur.
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/782811476198/locations/global/workloadIdentityPools/github/providers/my-repo
+          service_account: cloud-run-deployer@the-axiom-517014-n1.iam.gserviceaccount.com
+
+      # Installe la CLI gcloud sur le runner et la configure avec les
+      # identifiants obtenus a l'etape precedente.
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+
+      # Cloud Build compile l'image a distance a partir du contexte local
+      # (le binaire tout juste produit) et la pousse dans Artifact Registry.
+      - name: Build and push the Docker image
+        run: gcloud builds submit --tag us-central1-docker.pkg.dev/the-axiom-517014-n1/notely-ar-repo/notely:latest .
